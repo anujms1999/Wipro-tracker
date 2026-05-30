@@ -1,0 +1,18 @@
+{
+  "name": "Run & Mind — Wipro Marathon",
+  "short_name": "Run & Mind",
+  "description": "Track your Wipro Marathon 10K training and daily meditation",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0D0F0E",
+  "theme_color": "#0D0F0E",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230D0F0E'/%3E%3Ctext x='256' y='340' font-size='280' text-anchor='middle'%3E%F0%9F%8F%83%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

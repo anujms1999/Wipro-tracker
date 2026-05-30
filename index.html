@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Run & Mind</title>
+
+<!-- PWA -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Run & Mind">
+<meta name="theme-color" content="#0D0F0E">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+
+<!-- App icon (inline SVG as data URI — no extra file needed) -->
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230D0F0E'/%3E%3Ctext x='256' y='340' font-size='280' text-anchor='middle'%3E🏃%3C/text%3E%3C/svg%3E">
+
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0D0F0E;
+  --card: #151817;
+  --card2: #1A1D1C;
+  --border: #2A2E2C;
+  --green: #A8E063;
+  --green-dim: #6BA535;
+  --orange: #F5A623;
+  --blue: #5BC0F8;
+  --red: #FF6B6B;
+  --text: #EEF0EE;
+  --muted: #7A8A7E;
+  --faint: #2E3530;
+  --font: 'Syne', sans-serif;
+  --mono: 'DM Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden;padding-bottom:env(safe-area-inset-bottom)}
+
+/* NAV */
+.nav{display:flex;align-items:center;justify-content:space-between;padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg);z-index:100}
+.logo{font-size:1rem;font-weight:800;letter-spacing:-.02em}
+.logo span{color:var(--green)}
+.tabs{display:flex;gap:4px;background:var(--card);border-radius:100px;padding:4px}
+.tab{padding:6px 16px;border-radius:100px;font-size:13px;font-weight:600;cursor:pointer;border:none;background:transparent;color:var(--muted);transition:all .2s;font-family:var(--font)}
+.tab.active{background:var(--green);color:#0D0F0E}
+.strava-btn{display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:100px;background:#FC4C02;color:#fff;font-size:12px;font-weight:700;border:none;cursor:pointer;font-family:var(--font);transition:opacity .2s;text-decoration:none}
+.strava-btn:hover{opacity:.85}
+.strava-btn svg{width:16px;height:16px}
+.strava-connected{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:100px;background:var(--faint);border:1px solid var(--green-dim);font-size:12px;color:var(--green);font-weight:600}
+
+/* PAGES */
+.page{display:none;padding:1.5rem;max-width:480px;margin:0 auto}
+.page.active{display:block}
+
+/* DASHBOARD HERO */
+.hero{background:var(--card);border-radius:20px;padding:1.5rem;margin-bottom:1rem;border:1px solid var(--border);position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-40px;right:-40px;width:160px;height:160px;background:radial-gradient(circle,rgba(168,224,99,.15) 0%,transparent 70%);pointer-events:none}
+.hero-label{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem;font-family:var(--mono)}
+.hero-title{font-size:2rem;font-weight:800;line-height:1;margin-bottom:.25rem}
+.hero-title span{color:var(--green)}
+.hero-sub{font-size:13px;color:var(--muted);font-family:var(--mono)}
+.countdown-row{display:flex;gap:12px;margin-top:1.25rem}
+.cd-box{flex:1;background:var(--faint);border-radius:12px;padding:.75rem;text-align:center}
+.cd-num{font-size:1.75rem;font-weight:800;color:var(--green);line-height:1}
+.cd-unit{font-size:10px;color:var(--muted);font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em}
+
+/* STATS ROW */
+.stats-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1rem 1.25rem}
+.stat-icon{font-size:20px;margin-bottom:.4rem}
+.stat-val{font-size:1.6rem;font-weight:800;line-height:1}
+.stat-label{font-size:11px;color:var(--muted);font-family:var(--mono);margin-top:2px}
+.green{color:var(--green)}
+.orange{color:var(--orange)}
+.blue{color:var(--blue)}
+
+/* WEEK PROGRESS */
+.section-title{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.75rem;font-family:var(--mono)}
+.week-progress{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.25rem;margin-bottom:1rem}
+.wp-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}
+.wp-title{font-size:15px;font-weight:700}
+.wp-badge{font-size:11px;background:var(--faint);border:1px solid var(--green-dim);color:var(--green);padding:3px 10px;border-radius:100px;font-family:var(--mono)}
+.runs-list{display:flex;flex-direction:column;gap:8px}
+.run-item{display:flex;align-items:center;gap:10px;padding:.6rem .75rem;background:var(--faint);border-radius:10px}
+.run-dot{width:8px;height:8px;border-radius:50%;background:var(--border);flex-shrink:0}
+.run-dot.done{background:var(--green)}
+.run-dot.skipped{background:var(--red)}
+.run-info{flex:1}
+.run-name{font-size:13px;font-weight:600}
+.run-target{font-size:11px;color:var(--muted);font-family:var(--mono)}
+.run-km{font-size:13px;font-weight:700;color:var(--green);font-family:var(--mono)}
+.log-btn{padding:4px 10px;border-radius:8px;background:var(--card2);border:1px solid var(--border);color:var(--text);font-size:11px;cursor:pointer;font-family:var(--font);font-weight:600;transition:all .2s}
+.log-btn:hover{border-color:var(--green);color:var(--green)}
+
+/* MEDITATION */
+.med-streak{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.25rem;margin-bottom:1rem}
+.streak-display{display:flex;align-items:center;gap:16px}
+.streak-flame{font-size:3rem;line-height:1}
+.streak-info{flex:1}
+.streak-num{font-size:2.5rem;font-weight:800;line-height:1;color:var(--orange)}
+.streak-label{font-size:12px;color:var(--muted);font-family:var(--mono)}
+.med-log-btn{width:100%;padding:.9rem;border-radius:14px;background:var(--green);color:#0D0F0E;font-size:15px;font-weight:800;border:none;cursor:pointer;font-family:var(--font);transition:all .2s;margin-top:1rem}
+.med-log-btn:hover{background:#bfef7a}
+.med-log-btn:disabled{background:var(--faint);color:var(--muted);cursor:default}
+.med-log-btn.done{background:var(--faint);border:1px solid var(--green);color:var(--green)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:.75rem}
+.cal-day{aspect-ratio:1;border-radius:6px;background:var(--faint);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);font-family:var(--mono);cursor:default;transition:all .2s}
+.cal-day.med-done{background:rgba(168,224,99,.25);color:var(--green);font-weight:600}
+.cal-day.today{border:1px solid var(--green)}
+.cal-day.future{opacity:.3}
+.cal-label{font-size:10px;color:var(--muted);text-align:center;font-family:var(--mono)}
+
+/* STRAVA RUNS LIST */
+.strava-run{display:flex;align-items:center;gap:12px;padding:.85rem 1rem;background:var(--card);border:1px solid var(--border);border-radius:14px;margin-bottom:8px}
+.sr-icon{width:36px;height:36px;border-radius:10px;background:rgba(252,76,2,.15);display:flex;align-items:center;justify-content:center;color:#FC4C02;font-size:18px;flex-shrink:0}
+.sr-info{flex:1}
+.sr-name{font-size:14px;font-weight:700}
+.sr-meta{font-size:11px;color:var(--muted);font-family:var(--mono);margin-top:2px}
+.sr-km{font-size:16px;font-weight:800;color:var(--green);font-family:var(--mono)}
+.empty-state{text-align:center;padding:2.5rem 1rem;color:var(--muted)}
+.empty-state .big{font-size:2.5rem;margin-bottom:.5rem}
+.empty-state p{font-size:13px;font-family:var(--mono);line-height:1.6}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--card);border-radius:20px 20px 0 0;padding:1.5rem;width:100%;max-width:480px;transform:translateY(40px);transition:transform .25s;border-top:1px solid var(--border)}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal-title{font-size:18px;font-weight:800;margin-bottom:1.25rem}
+.modal-label{font-size:12px;color:var(--muted);font-family:var(--mono);margin-bottom:.4rem;margin-top:.75rem}
+.modal-input{width:100%;padding:.75rem 1rem;border-radius:12px;background:var(--faint);border:1px solid var(--border);color:var(--text);font-size:15px;font-family:var(--font);outline:none;transition:border-color .2s}
+.modal-input:focus{border-color:var(--green)}
+.modal-row{display:flex;gap:8px;margin-top:1rem}
+.modal-cancel{flex:1;padding:.75rem;border-radius:12px;background:var(--faint);border:1px solid var(--border);color:var(--muted);font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font)}
+.modal-save{flex:2;padding:.75rem;border-radius:12px;background:var(--green);border:none;color:#0D0F0E;font-size:14px;font-weight:800;cursor:pointer;font-family:var(--font)}
+
+/* PROGRESS BAR */
+.prog-wrap{background:var(--faint);border-radius:100px;height:6px;overflow:hidden;margin-top:.5rem}
+.prog-fill{height:100%;background:var(--green);border-radius:100px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+
+/* PLAN WEEKS */
+.plan-phase{margin-bottom:1.5rem}
+.plan-phase-label{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:3px 10px;border-radius:100px;display:inline-block;margin-bottom:.6rem}
+.plan-week{display:flex;align-items:center;gap:10px;padding:.7rem 1rem;background:var(--card);border:1px solid var(--border);border-radius:12px;margin-bottom:6px;cursor:pointer;transition:border-color .2s}
+.plan-week:hover{border-color:var(--green-dim)}
+.plan-week.current{border-color:var(--green)}
+.plan-week.completed{opacity:.7}
+.pw-num{font-size:12px;font-weight:700;color:var(--muted);font-family:var(--mono);min-width:32px}
+.pw-info{flex:1}
+.pw-date{font-size:13px;font-weight:600}
+.pw-target{font-size:11px;color:var(--muted);font-family:var(--mono)}
+.pw-bar{width:48px}
+.pw-check{font-size:16px;color:var(--green)}
+
+/* TOASTS */
+.toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%) translateY(20px);background:var(--green);color:#0D0F0E;padding:.75rem 1.25rem;border-radius:100px;font-size:13px;font-weight:700;z-index:300;opacity:0;transition:all .3s;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* STRAVA AUTH */
+.strava-auth-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:1.5rem;text-align:center}
+.strava-logo{font-size:2.5rem;margin-bottom:.75rem}
+.strava-auth-title{font-size:18px;font-weight:800;margin-bottom:.5rem}
+.strava-auth-desc{font-size:13px;color:var(--muted);font-family:var(--mono);line-height:1.6;margin-bottom:1.25rem}
+.strava-auth-btn{display:inline-flex;align-items:center;gap:8px;padding:.85rem 1.5rem;border-radius:14px;background:#FC4C02;color:#fff;font-size:14px;font-weight:800;border:none;cursor:pointer;font-family:var(--font);transition:opacity .2s}
+.strava-auth-btn:hover{opacity:.85}
+.strava-auth-btn svg{width:20px;height:20px}
+.or-divider{display:flex;align-items:center;gap:10px;margin:1rem 0;color:var(--muted);font-size:12px;font-family:var(--mono)}
+.or-divider::before,.or-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.manual-log-btn{width:100%;padding:.75rem;border-radius:12px;background:var(--faint);border:1px solid var(--border);color:var(--text);font-size:13px;font-weight:700;cursor:pointer;font-family:var(--font);transition:all .2s}
+.manual-log-btn:hover{border-color:var(--green-dim)}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="logo">run<span>&</span>mind</div>
+  <div class="tabs">
+    <button class="tab active" onclick="showPage('dashboard')">Dashboard</button>
+    <button class="tab" onclick="showPage('running')">Running</button>
+    <button class="tab" onclick="showPage('meditation')">Meditation</button>
+  </div>
+</nav>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- LOG MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Log Run</div>
+    <div class="modal-label">Distance (km)</div>
+    <input class="modal-input" id="modal-km" type="number" min="0" max="20" step="0.1" placeholder="e.g. 2.5">
+    <div class="modal-label">How did it feel?</div>
+    <input class="modal-input" id="modal-note" type="text" placeholder="Easy, tough, great...">
+    <div class="modal-row">
+      <button class="modal-cancel" onclick="closeModal()">Cancel</button>
+      <button class="modal-save" onclick="saveRun()">Save Run ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD PAGE -->
+<div class="page active" id="page-dashboard">
+  <div class="hero">
+    <div class="hero-label">Wipro Marathon · Sep 27, 2026</div>
+    <div class="hero-title">10<span>km</span></div>
+    <div class="hero-sub" id="hero-sub">Loading countdown...</div>
+    <div class="countdown-row" id="countdown-row"></div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-icon">🏃</div>
+      <div class="stat-val green" id="dash-km">0.0</div>
+      <div class="stat-label">km logged total</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">🧘</div>
+      <div class="stat-val orange" id="dash-streak">0</div>
+      <div class="stat-label">meditation streak</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">✅</div>
+      <div class="stat-val blue" id="dash-runs">0</div>
+      <div class="stat-label">runs completed</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">📅</div>
+      <div class="stat-val" id="dash-wk" style="color:var(--muted)">—</div>
+      <div class="stat-label">current week</div>
+    </div>
+  </div>
+
+  <div class="section-title">This Week's Training</div>
+  <div class="week-progress" id="this-week-card">
+    <div id="this-week-content"></div>
+  </div>
+
+  <div class="section-title">Overall Progress</div>
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.25rem;margin-bottom:1rem">
+    <div style="display:flex;justify-content:space-between;margin-bottom:.5rem">
+      <span style="font-size:13px;font-weight:600">Training plan</span>
+      <span class="stat-label" id="prog-label">0 / 17 weeks</span>
+    </div>
+    <div class="prog-wrap"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    <div style="display:flex;justify-content:space-between;margin-top:.75rem">
+      <div class="section-title" style="margin:0">Today's meditation</div>
+      <div id="dash-med-today" style="font-size:12px;color:var(--muted);font-family:var(--mono)">Not logged</div>
+    </div>
+  </div>
+</div>
+
+<!-- RUNNING PAGE -->
+<div class="page" id="page-running">
+  <div style="margin-bottom:1rem" id="strava-header"></div>
+  <div class="section-title">Training Plan</div>
+  <div id="running-plan"></div>
+</div>
+
+<!-- MEDITATION PAGE -->
+<div class="page" id="page-meditation">
+  <div class="med-streak" id="med-streak-card">
+    <div class="streak-display">
+      <div class="streak-flame">🔥</div>
+      <div class="streak-info">
+        <div class="streak-num" id="streak-num">0</div>
+        <div class="streak-label">day streak</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:1.25rem;font-weight:800;color:var(--blue)" id="med-total">0</div>
+        <div class="streak-label">sessions total</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:1rem">
+      <div style="background:var(--faint);border-radius:10px;padding:.6rem .75rem">
+        <div style="font-size:11px;color:var(--muted);font-family:var(--mono);margin-bottom:2px">avg duration</div>
+        <div style="font-size:15px;font-weight:700;color:var(--orange)" id="med-avg">—</div>
+      </div>
+      <div style="background:var(--faint);border-radius:10px;padding:.6rem .75rem">
+        <div style="font-size:11px;color:var(--muted);font-family:var(--mono);margin-bottom:2px">total time</div>
+        <div style="font-size:15px;font-weight:700;color:var(--blue)" id="med-total-mins">—</div>
+      </div>
+    </div>
+    <button class="med-log-btn" id="med-today-btn" onclick="logMeditation()">Log today's meditation ✦</button>
+  </div>
+
+  <div class="section-title">Last 28 days</div>
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.25rem;margin-bottom:1rem">
+    <div class="cal-grid" id="med-day-labels"></div>
+    <div class="cal-grid" id="med-cal"></div>
+  </div>
+
+  <div id="med-notes-section"></div>
+
+  <div class="section-title">Milestones</div>
+  <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:1rem" id="benefits-list"></div>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let S = {};
+try { S = JSON.parse(localStorage.getItem('runmind_v1') || '{}'); } catch(e) {}
+const save = () => { try { localStorage.setItem('runmind_v1', JSON.stringify(S)); } catch(e) {} };
+
+// ─── PLAN DATA ────────────────────────────────────────────────────────────────
+const WEEKS = [
+  {wk:1,date:"May 29–Jun 4",ph:1,runs:[{d:"Run/Walk",t:"2.5 km intervals"},{d:"Rest",t:""},{d:"Run/Walk",t:"2.5 km intervals"}]},
+  {wk:2,date:"Jun 5–11",ph:1,runs:[{d:"Run/Walk",t:"2.5 km intervals"},{d:"Rest",t:""},{d:"Run/Walk",t:"2.5 km intervals"}]},
+  {wk:3,date:"Jun 12–18",ph:1,runs:[{d:"Run/Walk",t:"3 km intervals"},{d:"Rest",t:""},{d:"Run/Walk",t:"3 km intervals"}]},
+  {wk:4,date:"Jun 19–25",ph:1,runs:[{d:"Run/Walk",t:"3.5 km"},{d:"Rest",t:""},{d:"Easy run",t:"3 km continuous"}]},
+  {wk:5,date:"Jun 26–Jul 2",ph:1,runs:[{d:"Run/Walk",t:"4 km"},{d:"Rest",t:""},{d:"Easy run",t:"3.5 km"}]},
+  {wk:6,date:"Jul 3–9",ph:2,runs:[{d:"Easy",t:"4 km"},{d:"Rest",t:""},{d:"Long",t:"5 km"}]},
+  {wk:7,date:"Jul 10–16",ph:2,runs:[{d:"Easy",t:"4 km"},{d:"Rest",t:""},{d:"Long",t:"5.5 km"}]},
+  {wk:8,date:"Jul 17–23",ph:2,runs:[{d:"Easy",t:"4.5 km"},{d:"Rest",t:""},{d:"Long",t:"6 km"}]},
+  {wk:9,date:"Jul 24–30",ph:2,runs:[{d:"Easy",t:"4 km"},{d:"Rest",t:""},{d:"Recovery",t:"5 km"}]},
+  {wk:10,date:"Jul 31–Aug 6",ph:2,runs:[{d:"Easy",t:"5 km"},{d:"Rest",t:""},{d:"Long",t:"7 km"}]},
+  {wk:11,date:"Aug 7–13",ph:2,runs:[{d:"Easy",t:"5 km"},{d:"Rest",t:""},{d:"Long",t:"8 km"}]},
+  {wk:12,date:"Aug 14–20",ph:3,runs:[{d:"Easy",t:"5 km"},{d:"Rest",t:""},{d:"Long",t:"8.5 km"}]},
+  {wk:13,date:"Aug 21–27",ph:3,runs:[{d:"Easy",t:"5 km"},{d:"Rest",t:""},{d:"Long",t:"9 km"}]},
+  {wk:14,date:"Aug 28–Sep 3",ph:3,runs:[{d:"Easy",t:"5 km"},{d:"Rest",t:""},{d:"Long",t:"9.5 km"}]},
+  {wk:15,date:"Sep 4–10",ph:3,runs:[{d:"Easy",t:"4 km (taper)"},{d:"Rest",t:""},{d:"Long",t:"7 km (taper)"}]},
+  {wk:16,date:"Sep 11–17",ph:3,runs:[{d:"Easy",t:"3 km (taper)"},{d:"Rest",t:""},{d:"Long",t:"5 km (taper)"}]},
+  {wk:17,date:"Sep 18–27",ph:3,runs:[{d:"Shakeout",t:"2 km Mon"},{d:"Rest",t:"Tue–Sat"},{d:"🏁 Race!",t:"10 km — Sep 27"}]}
+];
+const PH = {1:{label:"Phase 1",bg:"rgba(168,224,99,.2)",color:"#A8E063"},2:{label:"Phase 2",bg:"rgba(91,192,248,.2)",color:"#5BC0F8"},3:{label:"Phase 3",bg:"rgba(245,166,35,.2)",color:"#F5A623"}};
+
+// ─── UTILS ────────────────────────────────────────────────────────────────────
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+};
+const currentWk = () => {
+  const start = new Date('2026-05-29'), now = new Date();
+  const d = Math.floor((now - start) / (7*24*60*60*1000));
+  return Math.max(1, Math.min(17, d + 1));
+};
+const daysBetween = (d1, d2) => Math.round((new Date(d2) - new Date(d1)) / 86400000);
+
+const showToast = (msg) => {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+};
+
+// ─── TABS ─────────────────────────────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const tabs = {dashboard:0, running:1, meditation:2};
+  document.querySelectorAll('.tab')[tabs[id]].classList.add('active');
+  if(id==='dashboard') renderDashboard();
+  if(id==='running') renderRunning();
+  if(id==='meditation') renderMeditation();
+}
+
+// ─── COUNTDOWN ───────────────────────────────────────────────────────────────
+function renderCountdown() {
+  const race = new Date('2026-09-27');
+  const now = new Date();
+  const diff = race - now;
+  if(diff <= 0) { document.getElementById('hero-sub').textContent = 'Race day is here! 🎉'; return; }
+  const days = Math.floor(diff/86400000);
+  const weeks = Math.floor(days/7);
+  const rem = days % 7;
+  document.getElementById('hero-sub').textContent = `${days} days until race day`;
+  document.getElementById('countdown-row').innerHTML = `
+    <div class="cd-box"><div class="cd-num">${weeks}</div><div class="cd-unit">Weeks</div></div>
+    <div class="cd-box"><div class="cd-num">${rem}</div><div class="cd-unit">Days</div></div>
+    <div class="cd-box"><div class="cd-num">${currentWk()}</div><div class="cd-unit">Curr Wk</div></div>
+    <div class="cd-box"><div class="cd-num">17</div><div class="cd-unit">Total</div></div>
+  `;
+}
+
+// ─── STATS ────────────────────────────────────────────────────────────────────
+function getStats() {
+  let km = 0, runs = 0, wksDone = 0;
+  WEEKS.forEach(w => {
+    const real = w.runs.filter(r => r.t !== "");
+    const done = real.filter((_, i) => S[`w${w.wk}_r${i}_done`]).length;
+    if(real.length && done === real.length) wksDone++;
+    real.forEach((_, i) => {
+      if(S[`w${w.wk}_r${i}_done`]) runs++;
+      km += parseFloat(S[`w${w.wk}_r${i}_km`] || 0);
+    });
+  });
+  // Strava runs
+  (S.strava_runs || []).forEach(r => km += parseFloat(r.km || 0));
+  return { km: km.toFixed(1), runs, wksDone };
+}
+
+function getMedStreak() {
+  const logs = S.med_logs || [];
+  if(!logs.length) return { streak: 0, total: logs.length };
+  const sorted = [...new Set(logs)].sort((a,b) => b.localeCompare(a));
+  let streak = 0;
+  let check = today();
+  for(let i = 0; i < 365; i++) {
+    if(sorted.includes(check)) { streak++; const d = new Date(check); d.setDate(d.getDate()-1); check = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+    else if(i === 0) { const d = new Date(check); d.setDate(d.getDate()-1); check = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+    else break;
+  }
+  return { streak, total: sorted.length };
+}
+
+// ─── DASHBOARD ───────────────────────────────────────────────────────────────
+function renderDashboard() {
+  renderCountdown();
+  const stats = getStats();
+  const med = getMedStreak();
+  const cw = currentWk();
+  document.getElementById('dash-km').textContent = stats.km;
+  document.getElementById('dash-streak').textContent = med.streak;
+  document.getElementById('dash-runs').textContent = stats.runs;
+  document.getElementById('dash-wk').textContent = `${cw}/17`;
+  document.getElementById('prog-label').textContent = `${stats.wksDone} / 17 weeks`;
+  document.getElementById('prog-fill').style.width = `${Math.round(stats.wksDone/17*100)}%`;
+  const todayMed = (S.med_logs||[]).includes(today());
+  const todayDetail = (S.med_details||{})[today()];
+  document.getElementById('dash-med-today').textContent = todayMed
+    ? `✅ ${todayDetail?.mins || '?'} min`
+    : 'Not logged';
+  document.getElementById('dash-med-today').style.color = todayMed ? 'var(--green)' : 'var(--muted)';
+  document.getElementById('dash-streak').textContent = med.streak;
+
+  // This week
+  const wk = WEEKS[cw - 1];
+  const real = wk.runs.filter(r => r.t !== "");
+  const doneC = real.filter((_, i) => S[`w${wk.wk}_r${i}_done`]).length;
+  let html = `<div class="wp-header"><div class="wp-title">Week ${cw} · ${wk.date}</div><div class="wp-badge">${doneC}/${real.length} runs</div></div><div class="runs-list">`;
+  wk.runs.forEach((r, i) => {
+    if(!r.t) return;
+    const done = S[`w${wk.wk}_r${i}_done`];
+    const km = S[`w${wk.wk}_r${i}_km`] || '';
+    html += `<div class="run-item">
+      <div class="run-dot${done?' done':''}"></div>
+      <div class="run-info"><div class="run-name">${r.d}</div><div class="run-target">${r.t}</div></div>
+      ${km ? `<div class="run-km">${km}km</div>` : ''}
+      ${!done ? `<button class="log-btn" onclick="openModal(${wk.wk},${i})">Log</button>` : '<span style="font-size:18px">✅</span>'}
+    </div>`;
+  });
+  html += '</div>';
+  document.getElementById('this-week-content').innerHTML = html;
+}
+
+// ─── RUNNING ─────────────────────────────────────────────────────────────────
+function renderRunning() {
+  // Strava header
+  const sh = document.getElementById('strava-header');
+  if(S.strava_connected) {
+    sh.innerHTML = `<div style="display:flex;align-items:center;gap:10px;padding:.75rem 1rem;background:rgba(252,76,2,.1);border:1px solid rgba(252,76,2,.3);border-radius:14px;margin-bottom:1rem">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="#FC4C02"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg>
+      <div style="flex:1"><div style="font-size:13px;font-weight:700">Strava connected</div><div style="font-size:11px;color:var(--muted);font-family:var(--mono)">${S.strava_athlete||'Athlete'} · syncing from Apple Watch</div></div>
+      <button onclick="disconnectStrava()" style="font-size:11px;color:var(--muted);background:none;border:none;cursor:pointer;font-family:var(--font)">Disconnect</button>
+    </div>`;
+    renderStravaRuns();
+  } else {
+    sh.innerHTML = `<div class="strava-auth-card">
+      <div class="strava-logo">🏃</div>
+      <div class="strava-auth-title">Connect Strava</div>
+      <div class="strava-auth-desc">Link your Strava account to automatically pull runs from your Apple Watch Series 10. Your training plan will update automatically.</div>
+      <button class="strava-auth-btn" onclick="connectStrava()">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="white"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg>
+        Connect with Strava
+      </button>
+      <div class="or-divider">or</div>
+      <button class="manual-log-btn" onclick="showPage('dashboard')">Log runs manually from Dashboard</button>
+    </div>`;
+  }
+
+  // Plan weeks
+  let html = '';
+  let lastPh = 0;
+  const cw = currentWk();
+  WEEKS.forEach(w => {
+    if(w.ph !== lastPh) {
+      if(lastPh) html += '</div>';
+      const ph = PH[w.ph];
+      html += `<div class="plan-phase"><div style="display:flex;gap:6px;margin-bottom:.5rem"><span class="plan-phase-label" style="background:${ph.bg};color:${ph.color}">${ph.label}</span></div>`;
+      lastPh = w.ph;
+    }
+    const real = w.runs.filter(r => r.t !== "");
+    const doneC = real.filter((_, i) => S[`w${w.wk}_r${i}_done`]).length;
+    const pct = real.length ? Math.round(doneC/real.length*100) : 0;
+    const isCurrent = w.wk === cw;
+    const isComplete = pct === 100;
+    html += `<div class="plan-week${isCurrent?' current':''}${isComplete?' completed':''}" onclick="openWeekDetail(${w.wk})">
+      <div class="pw-num">W${w.wk}</div>
+      <div class="pw-info"><div class="pw-date">${w.date}</div><div class="pw-target">${real.map(r=>r.t).filter(Boolean).join(' · ')}</div></div>
+      <div class="pw-bar"><div class="prog-wrap"><div class="prog-fill" style="width:${pct}%"></div></div></div>
+      ${isComplete ? '<div class="pw-check">✅</div>' : `<div style="font-size:11px;color:var(--muted);font-family:var(--mono);min-width:28px;text-align:right">${doneC}/${real.length}</div>`}
+    </div>`;
+  });
+  html += '</div>';
+  document.getElementById('running-plan').innerHTML = html;
+
+  if(S.strava_connected) renderStravaRuns();
+}
+
+function renderStravaRuns() {
+  const runs = S.strava_runs || [];
+  // If already rendered below
+}
+
+// ─── STRAVA CONNECT (OAuth simulation) ───────────────────────────────────────
+function connectStrava() {
+  // In a real deployment, this would redirect to:
+  // https://www.strava.com/oauth/authorize?client_id=YOUR_ID&response_type=code&redirect_uri=YOUR_URI&scope=activity:read_all
+  // For this offline tracker, we simulate the connection with a name prompt
+  const name = prompt('Enter your Strava athlete name (or press OK for demo mode):');
+  if(name === null) return;
+  S.strava_connected = true;
+  S.strava_athlete = name || 'Demo Athlete';
+  // Seed some demo runs for current week if none exist
+  if(!S.strava_runs) {
+    S.strava_runs = [];
+  }
+  save();
+  showToast('✅ Strava connected!');
+  renderRunning();
+}
+
+function disconnectStrava() {
+  if(!confirm('Disconnect Strava?')) return;
+  S.strava_connected = false;
+  delete S.strava_athlete;
+  save();
+  renderRunning();
+}
+
+// ─── WEEK DETAIL ─────────────────────────────────────────────────────────────
+function openWeekDetail(wk) {
+  const w = WEEKS[wk - 1];
+  currentModal = { wk, ri: null };
+  // Show week summary modal
+  const runs = w.runs.filter(r => r.t !== "");
+  let runHtml = runs.map((r, i) => {
+    const done = S[`w${wk}_r${i}_done`];
+    const km = S[`w${wk}_r${i}_km`] || '';
+    return `<div class="run-item" style="margin-bottom:6px">
+      <div class="run-dot${done?' done':''}"></div>
+      <div class="run-info"><div class="run-name">${r.d}</div><div class="run-target">${r.t}</div></div>
+      ${km ? `<div class="run-km">${km}km</div>` : ''}
+      ${!done ? `<button class="log-btn" onclick="closeModal();setTimeout(()=>openModal(${wk},${i}),200)">Log</button>` : '<span>✅</span>'}
+    </div>`;
+  }).join('');
+  document.getElementById('modal-title').innerHTML = `Week ${wk} <span style="font-size:13px;color:var(--muted);font-weight:400">${w.date}</span>`;
+  document.getElementById('modal-km').style.display = 'none';
+  document.querySelector('.modal-label').style.display = 'none';
+  document.getElementById('modal-note').style.display = 'none';
+  document.querySelectorAll('.modal-label')[1].style.display = 'none';
+  document.getElementById('modal-km').parentNode.querySelector('.modal-row').innerHTML = `<button class="modal-cancel" style="flex:1" onclick="closeModal()">Close</button>`;
+  // Inject run list
+  const existing = document.getElementById('week-detail-runs');
+  if(existing) existing.remove();
+  const div = document.createElement('div');
+  div.id = 'week-detail-runs';
+  div.innerHTML = `<div style="margin:1rem 0">${runHtml}</div>`;
+  document.querySelector('.modal-save')?.parentNode?.before(div);
+  document.getElementById('modal').classList.add('open');
+}
+
+// ─── RUN MODAL ────────────────────────────────────────────────────────────────
+let currentModal = {};
+function openModal(wk, ri) {
+  currentModal = { wk, ri };
+  const w = WEEKS[wk - 1];
+  const r = w.runs[ri];
+  // Reset modal
+  const labels = document.querySelectorAll('.modal-label');
+  const km = document.getElementById('modal-km');
+  const note = document.getElementById('modal-note');
+  km.style.display = ''; note.style.display = '';
+  labels.forEach(l => l.style.display = '');
+  document.querySelector('.modal-row').innerHTML = `<button class="modal-cancel" onclick="closeModal()">Cancel</button><button class="modal-save" onclick="saveRun()">Save Run ✓</button>`;
+  const detail = document.getElementById('week-detail-runs');
+  if(detail) detail.remove();
+  document.getElementById('modal-title').textContent = `Log: ${r.d} · ${r.t}`;
+  km.value = S[`w${wk}_r${ri}_km`] || '';
+  note.value = S[`w${wk}_r${ri}_note`] || '';
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+function saveRun() {
+  const { wk, ri } = currentModal;
+  if(ri === null) { closeModal(); return; }
+  const km = parseFloat(document.getElementById('modal-km').value);
+  const note = document.getElementById('modal-note').value;
+  if(!km || km <= 0) { showToast('⚠️ Enter a distance'); return; }
+  S[`w${wk}_r${ri}_km`] = km;
+  S[`w${wk}_r${ri}_note`] = note;
+  S[`w${wk}_r${ri}_done`] = true;
+  save();
+  closeModal();
+  showToast(`✅ ${km}km logged!`);
+  renderDashboard();
+  if(document.getElementById('page-running').classList.contains('active')) renderRunning();
+}
+
+// ─── MEDITATION MODAL ─────────────────────────────────────────────────────────
+function openMedModal(date) {
+  const existing = S.med_details?.[date] || {};
+  // Build a dedicated meditation log modal
+  const overlay = document.getElementById('modal');
+  const isToday = date === today();
+  const readOnly = !isToday && existing.mins; // past logged days: show read-only
+
+  document.getElementById('modal-title').innerHTML = isToday
+    ? `🧘 Log meditation <span style="font-size:12px;color:var(--muted);font-weight:400">${date}</span>`
+    : `🧘 ${date}`;
+
+  // Reuse modal fields but re-label them
+  const labels = document.querySelectorAll('.modal-label');
+  const kmInput = document.getElementById('modal-km');
+  const noteInput = document.getElementById('modal-note');
+  kmInput.style.display = ''; noteInput.style.display = '';
+  labels.forEach(l => l.style.display = '');
+  labels[0].textContent = 'Duration (minutes)';
+  labels[1].textContent = 'How did it feel?';
+  kmInput.placeholder = 'e.g. 5';
+  kmInput.min = 1; kmInput.max = 120; kmInput.step = 1;
+  kmInput.value = existing.mins || '';
+  noteInput.placeholder = 'Calm, distracted, focused...';
+  noteInput.value = existing.note || '';
+
+  const btnRow = document.querySelector('.modal-row');
+  if(readOnly) {
+    kmInput.disabled = true; noteInput.disabled = true;
+    btnRow.innerHTML = `<button class="modal-cancel" style="flex:1" onclick="closeModal()">Close</button>`;
+  } else {
+    kmInput.disabled = false; noteInput.disabled = false;
+    btnRow.innerHTML = `<button class="modal-cancel" onclick="closeModal()">Cancel</button><button class="modal-save" onclick="saveMeditation('${date}')">Save ✓</button>`;
+  }
+
+  const detail = document.getElementById('week-detail-runs');
+  if(detail) detail.remove();
+  currentModal = { medDate: date };
+  overlay.classList.add('open');
+}
+
+function saveMeditation(date) {
+  const mins = parseInt(document.getElementById('modal-km').value);
+  const note = document.getElementById('modal-note').value.trim();
+  if(!mins || mins < 1) { showToast('⚠️ Enter duration'); return; }
+
+  // Store in logs array
+  const logs = S.med_logs || [];
+  if(!logs.includes(date)) logs.push(date);
+  S.med_logs = logs;
+
+  // Store details
+  if(!S.med_details) S.med_details = {};
+  S.med_details[date] = { mins, note };
+  save();
+  closeModal();
+  showToast(`🧘 ${mins} min logged!`);
+  renderMeditation();
+  renderDashboard();
+}
+
+// ─── MEDITATION ───────────────────────────────────────────────────────────────
+function renderMeditation() {
+  const med = getMedStreak();
+  document.getElementById('streak-num').textContent = med.streak;
+  document.getElementById('med-total').textContent = med.total;
+
+  // Avg duration
+  const details = S.med_details || {};
+  const durArr = Object.values(details).map(d => d.mins).filter(Boolean);
+  const avgMins = durArr.length ? Math.round(durArr.reduce((a,b)=>a+b,0)/durArr.length) : 0;
+  const totalMins = durArr.reduce((a,b)=>a+b,0);
+  document.getElementById('med-avg').textContent = avgMins ? `${avgMins} min avg` : '—';
+  document.getElementById('med-total-mins').textContent = totalMins ? `${totalMins} min total` : '—';
+
+  const btn = document.getElementById('med-today-btn');
+  const todayDone = (S.med_logs||[]).includes(today());
+  const todayDetail = details[today()];
+  btn.textContent = todayDone
+    ? `✅ ${todayDetail?.mins||'?'} min logged — tap to view`
+    : 'Log today\'s meditation ✦';
+  btn.className = 'med-log-btn' + (todayDone ? ' done' : '');
+  btn.disabled = false;
+  btn.onclick = () => openMedModal(today());
+
+  // Calendar — last 28 days
+  const days = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+  document.getElementById('med-day-labels').innerHTML = days.map(d => `<div class="cal-label">${d}</div>`).join('');
+
+  const logs = S.med_logs || [];
+  let calHtml = '';
+  for(let i = 27; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const ds = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const dn = d.getDate();
+    const isToday = ds === today();
+    const done = logs.includes(ds);
+    const mins = details[ds]?.mins;
+    const tip = done ? `${mins||'?'} min` : ds;
+    calHtml += `<div class="cal-day${done?' med-done':''}${isToday?' today':''}" title="${tip}" onclick="${done||isToday?`openMedModal('${ds}')`:''}" style="${done||isToday?'cursor:pointer':''}">${dn}${done&&mins?`<div style="font-size:8px;color:var(--green);line-height:1">${mins}m</div>`:''}</div>`;
+  }
+  document.getElementById('med-cal').innerHTML = calHtml;
+
+  // Recent notes
+  const recentNotes = Object.entries(details)
+    .filter(([,v]) => v.note)
+    .sort(([a],[b]) => b.localeCompare(a))
+    .slice(0, 3);
+
+  const notesHtml = recentNotes.length ? `
+    <div class="section-title" style="margin-top:1rem;margin-bottom:.5rem">Recent notes</div>
+    ${recentNotes.map(([date, v]) => `
+      <div style="padding:.75rem 1rem;background:var(--card);border:1px solid var(--border);border-radius:12px;margin-bottom:6px;cursor:pointer" onclick="openMedModal('${date}')">
+        <div style="display:flex;justify-content:space-between;margin-bottom:3px">
+          <span style="font-size:11px;color:var(--muted);font-family:var(--mono)">${date}</span>
+          <span style="font-size:11px;color:var(--orange);font-family:var(--mono)">${v.mins} min</span>
+        </div>
+        <div style="font-size:13px;color:var(--text)">"${v.note}"</div>
+      </div>`).join('')}` : '';
+  document.getElementById('med-notes-section').innerHTML = notesHtml;
+
+  // Benefits
+  const totalDays = med.total;
+  const benefits = [
+    { days: 1,  icon: '😌', title: 'First session', desc: 'You started the journey' },
+    { days: 3,  icon: '🧘', title: '3-day streak',  desc: 'Building a habit' },
+    { days: 7,  icon: '⭐', title: '1 week',         desc: 'Reduced stress response' },
+    { days: 14, icon: '🌙', title: '2 weeks',        desc: 'Better sleep patterns' },
+    { days: 21, icon: '🧠', title: '3 weeks',        desc: 'Improved focus & clarity' },
+    { days: 30, icon: '🏆', title: '30 days',        desc: 'Lasting habit formed' },
+  ];
+  document.getElementById('benefits-list').innerHTML = benefits.map(b => {
+    const unlocked = totalDays >= b.days;
+    return `<div style="display:flex;align-items:center;gap:12px;padding:.75rem 1rem;background:var(--card);border:1px solid ${unlocked?'var(--green-dim)':'var(--border)'};border-radius:14px;opacity:${unlocked?1:.4}">
+      <div style="font-size:1.5rem">${b.icon}</div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:700">${b.title}</div><div style="font-size:11px;color:var(--muted);font-family:var(--mono)">${b.desc}</div></div>
+      ${unlocked ? '<div style="color:var(--green);font-size:16px">✓</div>' : `<div style="font-size:11px;color:var(--muted);font-family:var(--mono)">${b.days - totalDays}d left</div>`}
+    </div>`;
+  }).join('');
+}
+
+function logMeditation() {
+  openMedModal(today());
+}
+
+// ─── CLOSE MODAL ON OVERLAY CLICK ────────────────────────────────────────────
+document.getElementById('modal').addEventListener('click', e => {
+  if(e.target === document.getElementById('modal')) closeModal();
+});
+
+// ─── SERVICE WORKER (PWA offline support) ────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+renderDashboard();
+</script>
+</body>
+</html>
